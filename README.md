@@ -60,3 +60,5 @@ Na Vercel: Settings → Environment Variables → `QG_SENHA`, depois faça um no
 ## Trilha de estudo
 
 A aba **Trilha** e os blocos do dia seguem os assuntos URGENTE e depois MÉDIO da aba "O que focar" da planilha de análise. Se mudar a planilha, rode `python3 scripts/gera_trilha.py` e publique de novo.
+
+O script também monta o **plano enxuto** (1 a 2 h por dia): conta os blocos de 30 min de cada matéria entre o início e a meta (uma semana antes da prova), reparte entre os assuntos e grava o período e a data-meta de cada um. As datas, a meta e a grade ficam no topo de `scripts/gera_trilha.py` e precisam bater com `GRADE_PADRAO` em `public/js/app.js`.

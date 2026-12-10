@@ -14,16 +14,17 @@ const MATBY = Object.fromEntries(MAT.map(m=>[m.id,m]));
 const TIPOS = {T:"Teoria",Q:"Questões",R:"Revisão",RD:"Redação",S:"Simulado",F:"Folga"};
 const DIAS = ["seg","ter","qua","qui","sex","sab","dom"];
 const DIAS_N = {seg:"Segunda",ter:"Terça",qua:"Quarta",qui:"Quinta",sex:"Sexta",sab:"Sábado",dom:"Domingo"};
-/* Segunda é o dia de Português: os 4 blocos só dele. Nos outros dias úteis não tem Português.
-   Por semana: Português 4, RLM 4, Informática 3, Constitucional 3, DH 3, História 2, Redação 2. */
+/* Plano enxuto (1 a 2 h por dia): 3 blocos de 30 min de segunda a sábado e 2 no domingo.
+   Segunda é só Português. Por semana: Português 3, RLM 4, Informática 3, Constitucional 3, DH 3,
+   História 2, Redação 1 e Revisão 1. Se mudar aqui, mude também scripts/gera_trilha.py. */
 const GRADE_PADRAO = {
- seg:[["port","T"],["port","Q"],["port","T"],["port","Q"]],
- ter:[["mat","T"],["const","T"],["info","T"],["hist","T"]],
- qua:[["dh","T"],["mat","Q"],["info","Q"],["red","RD"]],
- qui:[["mat","T"],["const","Q"],["dh","Q"],["hist","Q"]],
- sex:[["mat","Q"],["info","Q"],["dh","Q"],["const","Q"]],
- sab:[["mix","S"],["mix","S"],["mix","R"],["red","RD"]],
- dom:[["mix","R"],["mix","R"],["mix","F"],["mix","F"]]
+ seg:[["port","T"],["port","T"],["port","Q"]],
+ ter:[["mat","T"],["const","T"],["info","T"]],
+ qua:[["dh","T"],["hist","T"],["mat","Q"]],
+ qui:[["mat","T"],["const","Q"],["info","Q"]],
+ sex:[["dh","Q"],["hist","Q"],["info","Q"]],
+ sab:[["mat","Q"],["dh","Q"],["const","Q"]],
+ dom:[["red","RD"],["mix","R"]]
 };
 const FASES = [
  {n:"Fase 1 · Base", sem:[1,4], txt:"Teoria de todos os assuntos com questões fáceis. Simulado diagnóstico nas semanas 1 e 4."},
@@ -160,10 +161,16 @@ function rHoje(){
    $("#hoje-backup").innerHTML=temProg&&(dias==null||dias>=7)?`<div class="notice backup-nudge"><span style="flex:1;min-width:200px">${dias==null?"Você ainda não fez nenhum backup.":`Seu último backup foi há ${dias} dias.`} ${db?"O progresso fica na nuvem; um backup é uma cópia extra que fica com você.":"O progresso fica salvo neste aparelho; um backup protege contra limpeza de dados ou troca de aparelho."}</span><a class="btn" href="#ajustes">Fazer backup</a></div>`:"";}
   $("#hoje-titulo").textContent=DIAS_N[k]+", "+fmt(key);
   const fase=FASES.find(f=>sem>=f.sem[0]&&sem<=f.sem[1]);
-  $("#hoje-sub").textContent= sem<1?`O cronograma começa em ${fmt(S.config.inicio)}. Você já pode adiantar os blocos.`: sem>12?"Cronograma de 12 semanas concluído. Mantenha simulados e revisões até a prova.":`Semana ${sem} de 12 · ${fase.n}`;
+  const fimPlano=key>PLANO.meta&&key<=S.config.prova;
+  const sp=semanaPlano();
+  if(PLANO.meta){$("#hoje-sub").textContent= key<PLANO.inicio?`O plano começa em ${fmt(PLANO.inicio)}.`
+    : fimPlano?"Semana final: simulado, revisão dos URGENTE e lei seca. Nada de assunto novo."
+    : key>S.config.prova?"Prova realizada. Boa sorte no resultado!"
+    : `Semana ${sp} de ${semanasPlano()} da trilha · meta: terminar tudo até ${fmt(PLANO.meta)}`;}
+  else $("#hoje-sub").textContent= sem<1?`O cronograma começa em ${fmt(S.config.inicio)}. Você já pode adiantar os blocos.`: sem>12?"Cronograma de 12 semanas concluído. Mantenha simulados e revisões até a prova.":`Semana ${sem} de 12 · ${fase.n}`;
   const blocos=S.grade.dias[k]||[];
   const feitos=S.feitos.m[key]||[];
-  const isSim = k==="sab" && SIM_SEMANAS.includes(sem);
+  const isSim = k==="sab" && SIM_SEMANAS.includes(sem) && !PLANO.meta;
   let html="";
   blocos.forEach(([mid,tp],i)=>{
     if(tp==="F") return;
@@ -172,8 +179,9 @@ function rHoje(){
     if(tp==="S") titulo="Simulado completo";
     if(tp==="R"&&mid==="mix") titulo="Revisão da semana";
     const done=feitos.includes(i);
-    const at=trilhaAtual(mid);
-    const ass=at?`<div class="bassunto"><span class="ptag ${at.p}">${at.p==="U"?"URGENTE":"MÉDIO"}</span> ${esc(at.a)}<button class="link" data-tc="${at.id}">Concluí este assunto</button></div>`
+    const at=fimPlano?null:trilhaAtual(mid);
+    const ass=fimPlano&&mid in TRILHA_MATS?`<div class="bassunto"><span class="ptag ok">Semana final</span> Questões da AOCP e revisão dos URGENTE de ${esc(nomeOf(mid))}.</div>`
+      :at?`<div class="bassunto"><span class="ptag ${at.p}">${at.p==="U"?"URGENTE":"MÉDIO"}</span> ${esc(at.a)} ${prazoTag(at)}<button class="link" data-tc="${at.id}">Concluí este assunto</button></div>`
       :(mid in TRILHA_MATS?`<div class="bassunto"><span class="ptag ok">Trilha concluída</span> Use o bloco para revisar e fazer questões.</div>`:"");
     html+=`<div class="block${done?" done":""}" style="--c:${colorOf(mid)}">
       <input type="checkbox" class="check" data-b="${i}" ${done?"checked":""} aria-label="Concluir bloco ${i+1}">
@@ -206,7 +214,7 @@ function rHoje(){
   const sims=S.simulados.items.slice().sort((a,b)=>a.data<b.data?1:-1);
   if(sims.length){const s=sims[0],p=simPct(s),prev=sims[1]?simPct(sims[1]):null;
     $("#hoje-sim").innerHTML=`<div style="font-family:var(--f-display);font-size:40px;line-height:1" class="num">${p==null?"–":p.toFixed(0)+"%"}</div><div class="small muted">${esc(s.nome||"Simulado")} · ${fmt(s.data)}${prev!=null&&p!=null?` · ${p>=prev?"+":""}${(p-prev).toFixed(0)} p.p. sobre o anterior`:""}</div><a href="#simulados" class="small">Ver evolução</a>`;
-  } else $("#hoje-sim").innerHTML=`<div class="empty">Nenhum simulado registrado. O primeiro é no sábado da semana 1.</div>`;
+  } else $("#hoje-sim").innerHTML=`<div class="empty">Nenhum simulado registrado. O simulado completo fica para a semana final.</div>`;
 }
 
 /* Cronômetro */
@@ -266,22 +274,33 @@ $("#g-reset").onclick=()=>{gradeConfirm=true;rGrade()};
 /* ---------- Cronograma ---------- */
 const openWeeks=new Set();
 function rCrono(){
-  const sem=semanaAtual();
-  $("#phases").innerHTML=FASES.map(f=>`<div class="phase-card${sem>=f.sem[0]&&sem<=f.sem[1]?" now":""}"><div class="eyebrow">Semanas ${f.sem[0]}–${f.sem[1]}</div><h3>${f.n}</h3><p class="small" style="margin:6px 0 0">${f.txt}</p></div>`).join("");
-  const plano=planoSemanas();const ini=parse(S.config.inicio);
-  if(!openWeeks.size&&sem>=1&&sem<=12)openWeeks.add(sem);
-  $("#weeks").innerHTML=plano.map((w,ix)=>{
-    const n=ix+1, a=addDays(ini,ix*7), b=addDays(a,6);
-    let itens=[], feitos=0;
-    for(const m of MAT)(w[m.id]||[]).forEach(i=>{itens.push([m,i]);if(topicState(topicId(m.id,i))?.d)feitos++});
-    const fase=FASES.find(f=>n>=f.sem[0]&&n<=f.sem[1]);
-    const meta = n>8 ? (n===12?"Revisão final, lei seca (CF arts. 5º, 37, 42, 144) e descanso na véspera.":"Revisão geral de todas as matérias com foco nos erros dos simulados. Duas redações.") : `${itens.length} assuntos · ${feitos} concluídos`;
-    const body = n>8 ? `<div class="small">Use os blocos de teoria para revisar os assuntos com mais erros. Refaça as questões erradas dos simulados anteriores. Escreva duas redações e corrija.</div>`
-      : `<div class="wk-topics">${MAT.filter(m=>w[m.id]).map(m=>`<div class="grp" style="--c:var(${m.c})"><span class="eyebrow">${esc(m.nome)}</span>${w[m.id].map(i=>{const id=topicId(m.id,i);const ok=!!topicState(id)?.d;return `<label class="tline"><input type="checkbox" data-tp="${id}" ${ok?"checked":""}><span>${esc(m.topicos[i])}</span></label>`}).join("")}</div>`).join("")}</div>`;
-    return `<details class="wk${n===sem?" current":""}" data-w="${n}" ${openWeeks.has(n)?"open":""}><summary><span class="wn num">${n}</span><span style="min-width:0"><strong>${fmt(iso(a))} a ${fmt(iso(b))}</strong> <span class="small muted">· ${fase.n.split(" · ")[1]}</span><br><span class="small muted">${meta}</span></span><span>${SIM_SEMANAS.includes(n)?`<span class="sim-flag">Simulado sáb ${fmt(iso(addDays(a,5)))}</span>`:""}</span></summary><div class="wbody">${body}</div></details>`;
-  }).join("");
-  $("#weeks").querySelectorAll("details").forEach(d=>d.ontoggle=()=>{const n=+d.dataset.w;d.open?openWeeks.add(n):openWeeks.delete(n)});
-  bindTopicChecks($("#weeks"),rCrono);
+  if(!PLANO.meta){$("#weeks").innerHTML="";return}
+  const sp=semanaPlano(), n=semanasPlano(), ini=segundaDe(PLANO.inicio);
+  const feitos=TRILHA.filter(t=>trilhaFeito(t.id)).length;
+  const devidos=TRILHA.filter(t=>t.ate<iso(today())).length;
+  const atras=TRILHA.filter(t=>t.ate<iso(today())&&!trilhaFeito(t.id)).length;
+  $("#phases").innerHTML=`<div class="phase-card${sp<=n?" now":""}"><div class="eyebrow">${fmt(PLANO.inicio)} a ${fmt(PLANO.meta)}</div><h3>Trilha · ${n} semanas</h3><p class="small" style="margin:6px 0 0">Os 29 assuntos URGENTE e MÉDIO, 3 blocos de 30 min por dia. ${feitos} de ${TRILHA.length} concluídos.</p></div>
+    <div class="phase-card${sp===n+1?" now":""}"><div class="eyebrow">${fmt(iso(addDays(parse(PLANO.meta),1)))} a ${fmt(S.config.prova)}</div><h3>Semana final</h3><p class="small" style="margin:6px 0 0">Simulado completo, revisão dos URGENTE, lei seca e uma redação. Nada de assunto novo.</p></div>
+    <div class="phase-card"><div class="eyebrow">Ritmo</div><h3>${atras?`${atras} assunto${atras>1?"s":""} atrasado${atras>1?"s":""}`:"Em dia"}</h3><p class="small" style="margin:6px 0 0">${devidos?`${devidos} assunto${devidos>1?"s":""} já deveria${devidos>1?"m":""} estar concluído${devidos>1?"s":""} pelo plano.`:"Nenhum assunto venceu ainda."} Dia de só 1 h? Faça os 2 primeiros blocos e passe o 3º para domingo.</p></div>`;
+  if(!openWeeks.size&&sp>=1&&sp<=n+1)openWeeks.add(sp);
+  let html="";
+  for(let w=1;w<=n+1;w++){
+    const a=addDays(ini,(w-1)*7), b=addDays(a,6), ia=iso(a), ib=iso(b);
+    if(w===n+1){
+      html+=`<details class="wk${w===sp?" current":""}" data-w="${w}" ${openWeeks.has(w)?"open":""}><summary><span class="wn num">${w}</span><span style="min-width:0"><strong>${fmt(ia)} a ${fmt(S.config.prova)}</strong> <span class="small muted">· Semana final</span></span><span></span></summary>
+        <div class="wbody small">Faça 1 simulado completo da AOCP (dá para dividir em 2 dias de 1h30), refaça as questões que errou, releia a lei seca (CF arts. 5º, 37, 42 e 144; Estatuto da PM-PE) e escreva uma redação. Na véspera, descanse.</div></details>`;
+      continue;
+    }
+    const its=TRILHA.filter(t=>t.de<=ib&&t.ate>=ia);
+    const ok=its.filter(t=>trilhaFeito(t.id)).length;
+    const porMat=MAT.filter(m=>its.some(t=>t.m===m.id));
+    html+=`<details class="wk${w===sp?" current":""}" data-w="${w}" ${openWeeks.has(w)?"open":""}><summary><span class="wn num">${w}</span><span style="min-width:0"><strong>${fmt(ia)} a ${fmt(ib)}</strong> <span class="small muted">· ${its.length} assunto${its.length===1?"":"s"} em andamento</span></span><span class="small muted num">${ok}/${its.length}</span></summary>
+      <div class="wbody"><div class="wk-topics">${porMat.map(m=>`<div class="grp" style="--c:var(${m.c})"><span class="eyebrow">${esc(m.nome)}</span>${its.filter(t=>t.m===m.id).map(t=>{const f=trilhaFeito(t.id);
+        return `<label class="tline"><input type="checkbox" data-tr="${t.id}" ${f?"checked":""}><span><span class="ptag ${t.p}">${t.p==="U"?"URG":"MÉD"}</span> ${esc(t.a)}<br><span class="small muted">${fmt(t.de)} a ${fmt(t.ate)} · ${t.b} bloco${t.b>1?"s":""}</span> ${f?"":prazoTag(t)}</span></label>`}).join("")}</div>`).join("")}</div></div></details>`;
+  }
+  $("#weeks").innerHTML=html;
+  $("#weeks").querySelectorAll("details").forEach(d=>d.ontoggle=()=>{const k=+d.dataset.w;d.open?openWeeks.add(k):openWeeks.delete(k)});
+  $("#weeks").querySelectorAll("input[data-tr]").forEach(cb=>cb.onchange=()=>{if(cb.checked)concluirTrilha(cb.dataset.tr,rCrono);else{marcarTrilha(cb.dataset.tr,false);rCrono()}});
 }
 function bindTopicChecks(root,rerender){
   root.querySelectorAll("input[data-tp]").forEach(cb=>cb.onchange=()=>{
@@ -296,6 +315,18 @@ function bindTopicChecks(root,rerender){
 const TRILHA=window.QG_TRILHA||[];
 const TRILHA_MATS=Object.fromEntries(TRILHA.map(t=>[t.m,1]));
 const trilhaFeito=id=>Boolean(S.topicos.trilha&&S.topicos.trilha[id]);
+const PLANO=window.QG_PLANO||{};
+function semanaPlano(){return Math.floor(diffDays(segundaDe(PLANO.inicio),today())/7)+1}
+function semanasPlano(){return Math.floor(diffDays(segundaDe(PLANO.inicio),parse(PLANO.meta))/7)+1}
+function segundaDe(s){const d=parse(s);return addDays(d,-((d.getDay()+6)%7))}
+/* Situação do assunto em relação ao plano: em dia, atrasado ou adiantado */
+function prazoTag(t){
+  if(!t.ate)return"";
+  const hoje=iso(today());
+  if(trilhaFeito(t.id))return"";
+  if(hoje>t.ate){const d=diffDays(parse(t.ate),today());return `<span class="ptag late">atrasado ${d} dia${d>1?"s":""}</span>`}
+  return `<span class="small muted">até ${fmt(t.ate)}</span>`;
+}
 function trilhaAtual(mid){return TRILHA.find(t=>t.m===mid&&!trilhaFeito(t.id))||null}
 function marcarTrilha(id,sim){
   const tr=Object.assign({},S.topicos.trilha||{});
@@ -317,7 +348,7 @@ function rTrilha(){
     return `<div class="panel" style="display:grid;gap:4px"><div class="spread"><h3><span class="ptag ${p}">${nome}</span></h3><span class="num small muted">${f}/${its.length}</span></div><p class="small muted" style="margin:0 0 6px">${txt}</p>${its.map(t=>{const ok=trilhaFeito(t.id),cur=atuais.has(t.id);
       return `<div class="tri${ok?" ok":""}${cur?" cur":""}" style="--c:${colorOf(t.m)}"><input type="checkbox" data-tr="${t.id}" ${ok?"checked":""} aria-label="${esc(t.a)}">
         <div style="min-width:0"><div class="tri-t">${esc(t.a)}${cur?` <span class="aqui">você está aqui</span>`:""}</div>
-        <div class="small muted"><span class="chip"><span class="dot" style="--c:${colorOf(t.m)}"></span>${esc(nomeOf(t.m))}</span> ${t.q} quest${t.q===1?"ão":"ões"} esperada${t.q===1?"":"s"} · ~${t.h} h${ok?` · concluído em ${fmt(S.topicos.trilha[t.id])}`:""}</div>
+        <div class="small muted"><span class="chip"><span class="dot" style="--c:${colorOf(t.m)}"></span>${esc(nomeOf(t.m))}</span> ${t.q} quest${t.q===1?"ão":"ões"} esperada${t.q===1?"":"s"}${t.b?` · ${t.b} bloco${t.b>1?"s":""} de 30 min · ${fmt(t.de)} a ${fmt(t.ate)}`:` · ~${t.h} h`}${ok?` · concluído em ${fmt(S.topicos.trilha[t.id])}`:""} ${ok?"":prazoTag(t)}</div>
         <details><summary>Por que e como estudar</summary><p class="small" style="margin:6px 0 0"><b>Por que:</b> ${esc(t.por)}</p><p class="small" style="margin:4px 0 0"><b>Como estudar:</b> ${esc(t.como)}</p></details></div></div>`}).join("")}</div>`};
   $("#tr-lista").innerHTML=grupo("U","URGENTE","Estude primeiro. Cobrem cerca de 46 das 60 questões.")+grupo("M","MÉDIO","Depois dos urgentes de cada matéria. Mais cerca de 11 questões.");
   $("#tr-lista").querySelectorAll("input[data-tr]").forEach(cb=>cb.onchange=()=>{if(cb.checked)concluirTrilha(cb.dataset.tr,rTrilha);else{marcarTrilha(cb.dataset.tr,false);rTrilha()}});

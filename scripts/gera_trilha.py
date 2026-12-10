@@ -1,14 +1,38 @@
 """Gera public/data/trilha.js a partir da aba "O que focar" da planilha de análise.
+
 Ordem: todos os URGENTE (na ordem da planilha/PDF) e depois todos os MÉDIO.
-Uso: python3 scripts/gera_trilha.py"""
+Também monta o plano enxuto: distribui os blocos de 30 min que existem entre
+INICIO e META (pela grade abaixo, igual à do app) entre os assuntos de cada matéria,
+e calcula a data de início e a data-meta de cada assunto.
+
+Uso: python3 scripts/gera_trilha.py
+"""
 import json
+from datetime import date, timedelta
 from pathlib import Path
+
 import openpyxl
 
 RAIZ = Path(__file__).resolve().parent.parent
+INICIO = date(2026, 12, 9)   # primeiro dia do plano
+META = date(2027, 2, 14)     # terminar a trilha uma semana antes da prova
+PROVA = date(2027, 2, 21)
+PESO_MEDIO = 0.5             # assunto MÉDIO recebe metade do tempo proporcional de um URGENTE
+
+# Mesma grade de public/js/app.js (GRADE_PADRAO): só os blocos de matéria contam.
+GRADE = {
+    0: ["port", "port", "port"],          # segunda: só Português
+    1: ["mat", "const", "info"],
+    2: ["dh", "hist", "mat"],
+    3: ["mat", "const", "info"],
+    4: ["dh", "hist", "info"],
+    5: ["mat", "dh", "const"],
+    6: [],                                # domingo: redação + revisão
+}
 MAT = {"Língua Portuguesa": "port", "História de Pernambuco": "hist", "Raciocínio Lógico": "mat",
        "Informática": "info", "Direito Constitucional": "const",
        "Direitos Humanos e Legislação Extravagante": "dh"}
+
 ws = openpyxl.load_workbook(RAIZ / "analise/Analise-PMPE-Soldado-2026.xlsx")["O que focar"]
 itens = []
 for prio, sigla in (("URGENTE", "U"), ("MÉDIO", "M")):
@@ -25,8 +49,55 @@ for prio, sigla in (("URGENTE", "U"), ("MÉDIO", "M")):
             "por": ws.cell(r, 5).value,
             "como": ws.cell(r, 6).value,
         })
+
+# Datas de cada bloco disponível, por matéria
+slots = {m: [] for m in MAT.values()}
+d = INICIO
+while d <= META:
+    for m in GRADE[d.weekday()]:
+        slots[m].append(d)
+    d += timedelta(days=1)
+
+def distribui(total, pesos, minimos):
+    """Reparte `total` blocos inteiros proporcionalmente aos pesos, respeitando mínimos."""
+    soma = sum(pesos)
+    bruto = [total * p / soma for p in pesos]
+    out = [max(mn, int(b)) for b, mn in zip(bruto, minimos)]
+    resto = sorted(range(len(pesos)), key=lambda i: bruto[i] - int(bruto[i]), reverse=True)
+    i = 0
+    while sum(out) < total:
+        out[resto[i % len(resto)]] += 1
+        i += 1
+    while sum(out) > total:  # tira de quem tem mais folga acima do mínimo
+        j = max(range(len(out)), key=lambda k: out[k] - minimos[k])
+        out[j] -= 1
+    return out
+
+for m, datas in slots.items():
+    seq = [t for t in itens if t["m"] == m]  # já na ordem da trilha (URGENTE antes de MÉDIO)
+    pesos = [t["h"] * (1 if t["p"] == "U" else PESO_MEDIO) for t in seq]
+    mins = [2 if t["p"] == "U" else 1 for t in seq]
+    blocos = distribui(len(datas), pesos, mins)
+    pos = 0
+    for t, b in zip(seq, blocos):
+        t["b"] = b
+        t["de"] = datas[pos].isoformat()
+        t["ate"] = datas[pos + b - 1].isoformat()
+        pos += b
+
+plano = {"inicio": INICIO.isoformat(), "meta": META.isoformat(), "prova": PROVA.isoformat(),
+         "blocoMin": 30, "blocosSemana": {m: sum(x.count(m) for x in GRADE.values()) for m in MAT.values()}}
 saida = RAIZ / "public/data/trilha.js"
-saida.write_text("/* Trilha de estudo: assuntos URGENTE e depois MÉDIO, na ordem do PDF de análise.\n"
-                 "   Gerado por scripts/gera_trilha.py a partir de analise/Analise-PMPE-Soldado-2026.xlsx. */\n"
-                 "window.QG_TRILHA=" + json.dumps(itens, ensure_ascii=False, indent=0) + ";\n", encoding="utf-8")
-print(len(itens), "assuntos;", sum(i["p"] == "U" for i in itens), "URGENTE")
+saida.write_text(
+    "/* Trilha de estudo: assuntos URGENTE e depois MÉDIO, na ordem do PDF de análise, com o plano enxuto\n"
+    "   (b = blocos de 30 min reservados, de/ate = período do assunto no plano).\n"
+    "   Gerado por scripts/gera_trilha.py a partir de analise/Analise-PMPE-Soldado-2026.xlsx. */\n"
+    "window.QG_PLANO=" + json.dumps(plano, ensure_ascii=False) + ";\n"
+    "window.QG_TRILHA=" + json.dumps(itens, ensure_ascii=False, indent=0) + ";\n", encoding="utf-8")
+
+print(f"{len(itens)} assuntos; plano de {INICIO:%d/%m} a {META:%d/%m}")
+for m, datas in slots.items():
+    seq = [t for t in itens if t["m"] == m]
+    print(f"\n{m}: {len(datas)} blocos ({len(datas) / 2:.1f} h)")
+    for t in seq:
+        print(f"  {t['p']} {t['b']:>2} blocos  {t['de'][8:]}/{t['de'][5:7]} a {t['ate'][8:]}/{t['ate'][5:7]}  {t['a'][:60]}")
