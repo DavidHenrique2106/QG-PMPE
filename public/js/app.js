@@ -14,16 +14,15 @@ const MATBY = Object.fromEntries(MAT.map(m=>[m.id,m]));
 const TIPOS = {T:"Teoria",Q:"Questões",R:"Revisão",RD:"Redação",S:"Simulado",F:"Folga"};
 const DIAS = ["seg","ter","qua","qui","sex","sab","dom"];
 const DIAS_N = {seg:"Segunda",ter:"Terça",qua:"Quarta",qui:"Quinta",sex:"Sexta",sab:"Sábado",dom:"Domingo"};
-/* Plano enxuto (1 a 2 h por dia): 3 blocos de 30 min de segunda a sábado e 2 no domingo.
-   Segunda é só Português. Por semana: Português 3, RLM 4, Informática 3, Constitucional 3, DH 3,
-   História 2, Redação 1 e Revisão 1. Se mudar aqui, mude também scripts/gera_trilha.py. */
+/* Uma matéria por dia, 3 blocos de 50 min: 06h00-06h50 e 07h00-07h50 de teoria e +1 h de questões
+   mais tarde. Domingo: redação e revisão. Se mudar aqui, mude também scripts/gera_trilha.py. */
 const GRADE_PADRAO = {
  seg:[["port","T"],["port","T"],["port","Q"]],
- ter:[["mat","T"],["const","T"],["info","T"]],
- qua:[["dh","T"],["hist","T"],["mat","Q"]],
- qui:[["mat","T"],["const","Q"],["info","Q"]],
- sex:[["dh","Q"],["hist","Q"],["info","Q"]],
- sab:[["mat","Q"],["dh","Q"],["const","Q"]],
+ ter:[["mat","T"],["mat","T"],["mat","Q"]],
+ qua:[["const","T"],["const","T"],["const","Q"]],
+ qui:[["info","T"],["info","T"],["info","Q"]],
+ sex:[["dh","T"],["dh","T"],["dh","Q"]],
+ sab:[["hist","T"],["hist","T"],["hist","Q"]],
  dom:[["red","RD"],["mix","R"]]
 };
 const FASES = [
@@ -279,9 +278,9 @@ function rCrono(){
   const feitos=TRILHA.filter(t=>trilhaFeito(t.id)).length;
   const devidos=TRILHA.filter(t=>t.ate<iso(today())).length;
   const atras=TRILHA.filter(t=>t.ate<iso(today())&&!trilhaFeito(t.id)).length;
-  $("#phases").innerHTML=`<div class="phase-card${sp<=n?" now":""}"><div class="eyebrow">${fmt(PLANO.inicio)} a ${fmt(PLANO.meta)}</div><h3>Trilha · ${n} semanas</h3><p class="small" style="margin:6px 0 0">Os 29 assuntos URGENTE e MÉDIO, 3 blocos de 30 min por dia. ${feitos} de ${TRILHA.length} concluídos.</p></div>
+  $("#phases").innerHTML=`<div class="phase-card${sp<=n?" now":""}"><div class="eyebrow">${fmt(PLANO.inicio)} a ${fmt(PLANO.meta)}</div><h3>Trilha · ${n} semanas</h3><p class="small" style="margin:6px 0 0">Os 29 assuntos URGENTE e MÉDIO, uma matéria por dia: 2 blocos de teoria de manhã e 1 h de questões. ${feitos} de ${TRILHA.length} concluídos.</p></div>
     <div class="phase-card${sp===n+1?" now":""}"><div class="eyebrow">${fmt(iso(addDays(parse(PLANO.meta),1)))} a ${fmt(S.config.prova)}</div><h3>Semana final</h3><p class="small" style="margin:6px 0 0">Simulado completo, revisão dos URGENTE, lei seca e uma redação. Nada de assunto novo.</p></div>
-    <div class="phase-card"><div class="eyebrow">Ritmo</div><h3>${atras?`${atras} assunto${atras>1?"s":""} atrasado${atras>1?"s":""}`:"Em dia"}</h3><p class="small" style="margin:6px 0 0">${devidos?`${devidos} assunto${devidos>1?"s":""} já deveria${devidos>1?"m":""} estar concluído${devidos>1?"s":""} pelo plano.`:"Nenhum assunto venceu ainda."} Dia de só 1 h? Faça os 2 primeiros blocos e passe o 3º para domingo.</p></div>`;
+    <div class="phase-card"><div class="eyebrow">Ritmo</div><h3>${atras?`${atras} assunto${atras>1?"s":""} atrasado${atras>1?"s":""}`:"Em dia"}</h3><p class="small" style="margin:6px 0 0">${devidos?`${devidos} assunto${devidos>1?"s":""} já deveria${devidos>1?"m":""} estar concluído${devidos>1?"s":""} pelo plano.`:"Nenhum assunto venceu ainda."} Não deu a hora de questões? Faça no domingo, no bloco de revisão.</p></div>`;
   if(!openWeeks.size&&sp>=1&&sp<=n+1)openWeeks.add(sp);
   let html="";
   for(let w=1;w<=n+1;w++){
@@ -348,7 +347,7 @@ function rTrilha(){
     return `<div class="panel" style="display:grid;gap:4px"><div class="spread"><h3><span class="ptag ${p}">${nome}</span></h3><span class="num small muted">${f}/${its.length}</span></div><p class="small muted" style="margin:0 0 6px">${txt}</p>${its.map(t=>{const ok=trilhaFeito(t.id),cur=atuais.has(t.id);
       return `<div class="tri${ok?" ok":""}${cur?" cur":""}" style="--c:${colorOf(t.m)}"><input type="checkbox" data-tr="${t.id}" ${ok?"checked":""} aria-label="${esc(t.a)}">
         <div style="min-width:0"><div class="tri-t">${esc(t.a)}${cur?` <span class="aqui">você está aqui</span>`:""}</div>
-        <div class="small muted"><span class="chip"><span class="dot" style="--c:${colorOf(t.m)}"></span>${esc(nomeOf(t.m))}</span> ${t.q} quest${t.q===1?"ão":"ões"} esperada${t.q===1?"":"s"}${t.b?` · ${t.b} bloco${t.b>1?"s":""} de 30 min · ${fmt(t.de)} a ${fmt(t.ate)}`:` · ~${t.h} h`}${ok?` · concluído em ${fmt(S.topicos.trilha[t.id])}`:""} ${ok?"":prazoTag(t)}</div>
+        <div class="small muted"><span class="chip"><span class="dot" style="--c:${colorOf(t.m)}"></span>${esc(nomeOf(t.m))}</span> ${t.q} quest${t.q===1?"ão":"ões"} esperada${t.q===1?"":"s"}${t.b?` · ${t.b} bloco${t.b>1?"s":""} de ${PLANO.blocoMin||50} min · ${fmt(t.de)} a ${fmt(t.ate)}`:` · ~${t.h} h`}${ok?` · concluído em ${fmt(S.topicos.trilha[t.id])}`:""} ${ok?"":prazoTag(t)}</div>
         <details><summary>Por que e como estudar</summary><p class="small" style="margin:6px 0 0"><b>Por que:</b> ${esc(t.por)}</p><p class="small" style="margin:4px 0 0"><b>Como estudar:</b> ${esc(t.como)}</p></details></div></div>`}).join("")}</div>`};
   $("#tr-lista").innerHTML=grupo("U","URGENTE","Estude primeiro. Cobrem cerca de 46 das 60 questões.")+grupo("M","MÉDIO","Depois dos urgentes de cada matéria. Mais cerca de 11 questões.");
   $("#tr-lista").querySelectorAll("input[data-tr]").forEach(cb=>cb.onchange=()=>{if(cb.checked)concluirTrilha(cb.dataset.tr,rTrilha);else{marcarTrilha(cb.dataset.tr,false);rTrilha()}});

@@ -1,7 +1,7 @@
 /* Trilha de estudo: assuntos URGENTE e depois MÉDIO, na ordem do PDF de análise, com o plano enxuto
-   (b = blocos de 30 min reservados, de/ate = período do assunto no plano).
+   (b = blocos reservados, de blocoMin minutos; de/ate = período do assunto no plano).
    Gerado por scripts/gera_trilha.py a partir de analise/Analise-PMPE-Soldado-2026.xlsx. */
-window.QG_PLANO={"inicio": "2026-12-09", "meta": "2027-02-14", "prova": "2027-02-21", "blocoMin": 30, "blocosSemana": {"port": 3, "hist": 2, "mat": 4, "info": 3, "const": 3, "dh": 3}};
+window.QG_PLANO={"inicio": "2026-12-17", "meta": "2027-02-14", "prova": "2027-02-21", "blocoMin": 50, "blocosSemana": {"port": 3, "hist": 3, "mat": 3, "info": 3, "const": 3, "dh": 3}};
 window.QG_TRILHA=[
 {
 "id": "r5",
@@ -12,8 +12,8 @@ window.QG_TRILHA=[
 "h": 15,
 "por": "Maior fatia em todas as provas: 2 em 2024 (texto + leitura geral), 7-8 nas provas IAUPE.",
 "como": "Ler o texto antes das perguntas; treinar 1 texto por dia com questões AOCP.",
-"b": 11,
-"de": "2026-12-14",
+"b": 9,
+"de": "2026-12-21",
 "ate": "2027-01-04"
 },
 {
@@ -25,8 +25,8 @@ window.QG_TRILHA=[
 "h": 8,
 "por": "2 em 2024 (reescrita e retomada de termo); cai em toda prova.",
 "como": "Tabela de conectivos (causa, concessão, contraste, conclusão) e questões de reescrita.",
-"b": 6,
-"de": "2027-01-04",
+"b": 5,
+"de": "2027-01-11",
 "ate": "2027-01-18"
 },
 {
@@ -64,9 +64,9 @@ window.QG_TRILHA=[
 "h": 8,
 "por": "2 em 2024 (Cabanos e personagem histórico); caiu em todas as provas.",
 "como": "Linha do tempo com causa, líderes e resultado de cada movimento.",
-"b": 8,
-"de": "2026-12-09",
-"ate": "2027-01-01"
+"b": 10,
+"de": "2026-12-19",
+"ate": "2027-01-09"
 },
 {
 "id": "r12",
@@ -77,9 +77,9 @@ window.QG_TRILHA=[
 "h": 4,
 "por": "2 em 2024 (Duarte Coelho e formação de Olinda); base do resto da matéria.",
 "como": "Capitanias, Duarte Coelho (chegada em 1535), fundação de Olinda e Recife.",
-"b": 4,
-"de": "2027-01-06",
-"ate": "2027-01-15"
+"b": 5,
+"de": "2027-01-09",
+"ate": "2027-01-16"
 },
 {
 "id": "r13",
@@ -90,9 +90,9 @@ window.QG_TRILHA=[
 "h": 4,
 "por": "1 em 2024 e 2 em 2018. Assunto fechado e muito tradicional.",
 "como": "Nassau, Frans Post/Eckhout, obras no Recife, Insurreição de 1654.",
-"b": 4,
-"de": "2027-01-20",
-"ate": "2027-01-29"
+"b": 5,
+"de": "2027-01-23",
+"ate": "2027-01-30"
 },
 {
 "id": "r18",
@@ -103,9 +103,9 @@ window.QG_TRILHA=[
 "h": 15,
 "por": "6 de 10 em 2024. Equivalências e argumentos são os temas que mais crescem na AOCP.",
 "como": "Equivalências de 'se... então', contrapositiva, negação de condicional, problemas de quem mente.",
-"b": 18,
-"de": "2026-12-09",
-"ate": "2027-01-07"
+"b": 11,
+"de": "2026-12-22",
+"ate": "2027-01-12"
 },
 {
 "id": "r19",
@@ -116,9 +116,9 @@ window.QG_TRILHA=[
 "h": 6,
 "por": "2 em 2024; quantificadores + diagramas = assunto nº 1 da AOCP em provas policiais (8,7%).",
 "como": "Negar 'todo', 'nenhum', 'algum'; tabela-verdade dos conectivos.",
-"b": 7,
-"de": "2027-01-09",
-"ate": "2027-01-20"
+"b": 5,
+"de": "2027-01-12",
+"ate": "2027-01-26"
 },
 {
 "id": "r20",
@@ -129,9 +129,9 @@ window.QG_TRILHA=[
 "h": 10,
 "por": "2 em 2024, 2-3 nas provas IAUPE; combinatória é o 3º assunto mais cobrado pela AOCP em provas policiais.",
 "como": "Princípio multiplicativo, combinação (comissões), probabilidade simples.",
-"b": 12,
-"de": "2027-01-21",
-"ate": "2027-02-10"
+"b": 7,
+"de": "2027-01-26",
+"ate": "2027-02-09"
 },
 {
 "id": "r23",
@@ -142,9 +142,9 @@ window.QG_TRILHA=[
 "h": 12,
 "por": "4 de 10 em 2024 (Word, Excel, Calc e Writer).",
 "como": "Atalhos, fórmulas básicas (SOMA, MÉDIA, SE, PROCV), recursos do Calc x Excel.",
-"b": 15,
-"de": "2026-12-10",
-"ate": "2027-01-12"
+"b": 14,
+"de": "2026-12-17",
+"ate": "2027-01-14"
 },
 {
 "id": "r24",
@@ -157,7 +157,7 @@ window.QG_TRILHA=[
 "como": "Tipos de malware, phishing, autenticação, tipos de backup (completo, incremental, diferencial).",
 "b": 6,
 "de": "2027-01-14",
-"ate": "2027-01-26"
+"ate": "2027-01-28"
 },
 {
 "id": "r25",
@@ -170,7 +170,7 @@ window.QG_TRILHA=[
 "como": "Atalhos do Windows, Explorador de Arquivos, comandos básicos do Prompt (dir, cd, copy, del).",
 "b": 6,
 "de": "2027-01-28",
-"ate": "2027-02-09"
+"ate": "2027-02-11"
 },
 {
 "id": "r28",
@@ -181,9 +181,9 @@ window.QG_TRILHA=[
 "h": 8,
 "por": "Provável entre as 4 questões de 2024 sem assunto; 9 questões nas provas IAUPE.",
 "como": "Ler o art. 5º (lei seca) e fazer questões.",
-"b": 10,
-"de": "2026-12-10",
-"ate": "2026-12-31"
+"b": 8,
+"de": "2026-12-23",
+"ate": "2027-01-06"
 },
 {
 "id": "r29",
@@ -194,9 +194,9 @@ window.QG_TRILHA=[
 "h": 6,
 "por": "2 em 2024 (PM e concurso público); é o assunto da sua carreira.",
 "como": "Art. 37 (LIMPE, concurso, acumulação), art. 42 e art. 142 §3º.",
-"b": 7,
-"de": "2027-01-02",
-"ate": "2027-01-16"
+"b": 6,
+"de": "2027-01-06",
+"ate": "2027-01-20"
 },
 {
 "id": "r30",
@@ -207,9 +207,9 @@ window.QG_TRILHA=[
 "h": 4,
 "por": "1 de cada em 2024 (arts. 1º a 4º e mandado de injunção); conteúdo curto e certo.",
 "como": "Fundamentos x objetivos (art. 1º e 3º); HC, HD, MS, MI, ação popular.",
-"b": 5,
-"de": "2027-01-19",
-"ate": "2027-01-28"
+"b": 4,
+"de": "2027-01-20",
+"ate": "2027-01-27"
 },
 {
 "id": "r34",
@@ -220,9 +220,9 @@ window.QG_TRILHA=[
 "h": 6,
 "por": "2 questões de lei estadual em 2024.",
 "como": "Ler direitos, deveres, transgressões e afastamentos do Estatuto.",
-"b": 8,
-"de": "2026-12-09",
-"ate": "2026-12-25"
+"b": 7,
+"de": "2026-12-18",
+"ate": "2027-01-01"
 },
 {
 "id": "r35",
@@ -233,9 +233,9 @@ window.QG_TRILHA=[
 "h": 6,
 "por": "1 de cada em 2024; Maria da Penha aparece 2x no edital.",
 "como": "Medidas protetivas; usuário x traficante; lista de hediondos e regras.",
-"b": 8,
-"de": "2026-12-26",
-"ate": "2027-01-13"
+"b": 7,
+"de": "2027-01-01",
+"ate": "2027-01-15"
 },
 {
 "id": "r36",
@@ -246,9 +246,9 @@ window.QG_TRILHA=[
 "h": 4,
 "por": "2 de 3 questões de DH em 2024.",
 "como": "Gerações (liberdade, igualdade, fraternidade), características e artigos da DUDH.",
-"b": 6,
+"b": 5,
 "de": "2027-01-15",
-"ate": "2027-01-27"
+"ate": "2027-01-29"
 },
 {
 "id": "r37",
@@ -261,7 +261,7 @@ window.QG_TRILHA=[
 "como": "Condutas mais comuns da Lei 13.869 e tipos da Lei 9.455.",
 "b": 5,
 "de": "2027-01-29",
-"ate": "2027-02-06"
+"ate": "2027-02-05"
 },
 {
 "id": "r9",
@@ -285,9 +285,9 @@ window.QG_TRILHA=[
 "h": 5,
 "por": "1 em 2024 e 2 em cada prova IAUPE, mas exige muito detalhe.",
 "como": "Agamenon/Estado Novo, Ligas Camponesas, golpe de 1964.",
-"b": 2,
-"de": "2027-02-03",
-"ate": "2027-02-05"
+"b": 3,
+"de": "2027-01-30",
+"ate": "2027-02-06"
 },
 {
 "id": "r15",
@@ -298,9 +298,9 @@ window.QG_TRILHA=[
 "h": 3,
 "por": "Item explícito do edital; 2-3 nas provas IAUPE.",
 "como": "Quilombos, formas de resistência, tráfico.",
-"b": 1,
-"de": "2027-02-10",
-"ate": "2027-02-10"
+"b": 2,
+"de": "2027-02-06",
+"ate": "2027-02-13"
 },
 {
 "id": "r16",
@@ -311,9 +311,9 @@ window.QG_TRILHA=[
 "h": 3,
 "por": "Item do edital; caiu na IAUPE. Rápido de estudar.",
 "como": "Frevo (patrimônio da UNESCO), maracatu rural e nação, Manguebeat.",
-"b": 1,
-"de": "2027-02-12",
-"ate": "2027-02-12"
+"b": 2,
+"de": "2027-02-13",
+"ate": "2027-02-13"
 },
 {
 "id": "r21",
@@ -324,9 +324,9 @@ window.QG_TRILHA=[
 "h": 3,
 "por": "Não caiu em 2024, mas vem junto com quantificadores. Barato de aprender.",
 "como": "Diagramas de 'todo/algum/nenhum'; costuma vir junto com quantificadores.",
-"b": 2,
-"de": "2027-02-11",
-"ate": "2027-02-13"
+"b": 1,
+"de": "2027-02-09",
+"ate": "2027-02-09"
 },
 {
 "id": "r26",
@@ -337,9 +337,9 @@ window.QG_TRILHA=[
 "h": 3,
 "por": "2 em 2024 (redes e tecnologias). Conteúdo curto.",
 "como": "Internet x intranet, navegação anônima, nuvem.",
-"b": 2,
+"b": 1,
 "de": "2027-02-11",
-"ate": "2027-02-12"
+"ate": "2027-02-11"
 },
 {
 "id": "r31",
@@ -350,9 +350,9 @@ window.QG_TRILHA=[
 "h": 8,
 "por": "2 em 2024, mas é assunto extenso.",
 "como": "Focar em atribuições do Presidente e etapas do processo legislativo.",
-"b": 5,
-"de": "2027-01-30",
-"ate": "2027-02-09"
+"b": 4,
+"de": "2027-02-03",
+"ate": "2027-02-10"
 },
 {
 "id": "r32",
@@ -364,8 +364,8 @@ window.QG_TRILHA=[
 "por": "Ainda não caiu, mas o art. 144 é da sua carreira.",
 "como": "Ler art. 144 inteiro e competências da União/Estados.",
 "b": 2,
-"de": "2027-02-11",
-"ate": "2027-02-13"
+"de": "2027-02-10",
+"ate": "2027-02-10"
 },
 {
 "id": "r38",
@@ -377,7 +377,7 @@ window.QG_TRILHA=[
 "por": "Itens do edital com foco em atuação policial; não caíram em 2024.",
 "como": "ECA: apreensão de adolescente e Conselho Tutelar; tratados com status de emenda.",
 "b": 3,
-"de": "2027-02-10",
-"ate": "2027-02-13"
+"de": "2027-02-12",
+"ate": "2027-02-12"
 }
 ];
