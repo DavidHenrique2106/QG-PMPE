@@ -170,6 +170,14 @@ function rHoje(){
   const blocos=S.grade.dias[k]||[];
   const feitos=S.feitos.m[key]||[];
   const isSim = k==="sab" && SIM_SEMANAS.includes(sem) && !PLANO.meta;
+  /* Subtópico de cada bloco de teoria de hoje: o já marcado neste bloco ou o próximo pendente da matéria */
+  const subHoje={}, usados=new Set();
+  if(!fimPlano)blocos.forEach(([mid,tp],i)=>{
+    if(tp!=="T"||!(mid in TRILHA_MATS))return;
+    const rec=subsDe(mid).find(x=>{const r=subReg(x.sid);return r&&r.d===key&&r.b===i});
+    const x=rec||subsDe(mid).find(x=>!subFeito(x)&&!usados.has(x.sid));
+    if(x){subHoje[i]=x;usados.add(x.sid)}
+  });
   let html="";
   blocos.forEach(([mid,tp],i)=>{
     if(tp==="F") return;
@@ -178,10 +186,14 @@ function rHoje(){
     if(tp==="S") titulo="Simulado completo";
     if(tp==="R"&&mid==="mix") titulo="Revisão da semana";
     const done=feitos.includes(i);
-    const at=fimPlano?null:trilhaAtual(mid);
-    const ass=fimPlano&&mid in TRILHA_MATS?`<div class="bassunto"><span class="ptag ok">Semana final</span> Questões da AOCP e revisão dos URGENTE de ${esc(nomeOf(mid))}.</div>`
-      :at?`<div class="bassunto"><span class="ptag ${at.p}">${at.p==="U"?"URGENTE":"MÉDIO"}</span> ${esc(at.a)} ${prazoTag(at)}<button class="link" data-tc="${at.id}">Concluí este assunto</button></div>`
-      :(mid in TRILHA_MATS?`<div class="bassunto"><span class="ptag ok">Trilha concluída</span> Use o bloco para revisar e fazer questões.</div>`:"");
+    const sx=subHoje[i];
+    const doDia=Object.entries(subHoje).filter(([j])=>blocos[j][0]===mid).map(([,x])=>x);
+    const ass=!(mid in TRILHA_MATS)?""
+      :fimPlano?`<div class="bassunto"><span class="ptag ok">Semana final</span> Questões da AOCP e revisão dos URGENTE de ${esc(nomeOf(mid))}.</div>`
+      :sx?`<div class="bassunto"><span class="ptag ${sx.t.p}">${sx.t.p==="U"?"URGENTE":"MÉDIO"}</span> <b>${esc(sx.nome)}</b><div class="small muted">${esc(sx.t.a)} · parte ${sx.k+1} de ${sx.t.s.length} ${prazoTag(sx.t)}</div></div>`
+      :tp==="Q"&&doDia.length?`<div class="bassunto"><span class="ptag ok">Questões de</span> ${doDia.map(x=>esc(x.nome)).join(" + ")}</div>`
+      :!trilhaAtual(mid)?`<div class="bassunto"><span class="ptag ok">Trilha concluída</span> Use o bloco para revisar e fazer questões.</div>`
+      :tp==="Q"?`<div class="bassunto"><span class="ptag ok">Questões de</span> ${esc(trilhaAtual(mid).a)}</div>`:"";
     html+=`<div class="block${done?" done":""}" style="--c:${colorOf(mid)}">
       <input type="checkbox" class="check" data-b="${i}" ${done?"checked":""} aria-label="Concluir bloco ${i+1}">
       <div style="min-width:0"><div class="bt">${esc(titulo)}</div><div class="bs">Bloco ${i+1} · ${TIPOS[tipo]} · ${S.config.foco} min</div>${ass}</div>
@@ -193,9 +205,11 @@ function rHoje(){
   $("#hoje-blocks").querySelectorAll("input[data-b]").forEach(cb=>cb.onchange=()=>{
     const i=+cb.dataset.b; let arr=(S.feitos.m[key]||[]).slice();
     arr=cb.checked?[...new Set([...arr,i])]:arr.filter(x=>x!==i);
-    S.feitos.m[key]=arr; save("feitos"); rHoje();
+    S.feitos.m[key]=arr; save("feitos");
+    const sx=subHoje[i];
+    if(sx)marcarSub(sx,cb.checked?{d:key,b:i}:null);
+    rHoje();
   });
-  $("#hoje-blocks").querySelectorAll("button[data-tc]").forEach(b=>b.onclick=()=>concluirTrilha(b.dataset.tc,rHoje));
   $("#hoje-blocks").querySelectorAll("button[data-tb]").forEach(b=>b.onclick=()=>{timerBlock={key,i:+b.dataset.tb};$("#t-what").textContent=b.dataset.label;resetTimer();startTimer()});
 
   const revs=revisoesDevidas();
@@ -327,9 +341,25 @@ function prazoTag(t){
   return `<span class="small muted">até ${fmt(t.ate)}</span>`;
 }
 function trilhaAtual(mid){return TRILHA.find(t=>t.m===mid&&!trilhaFeito(t.id))||null}
+/* Subtópicos: cada um ocupa um bloco de teoria. S.topicos.sub["r23.0"]={d:data,b:bloco do dia (-1 = marcado na Trilha)} */
+const subsDe=mid=>TRILHA.filter(t=>t.m===mid).flatMap(t=>(t.s||[t.a]).map((nome,k)=>({t,k,nome,sid:t.id+"."+k})));
+const subReg=sid=>(S.topicos.sub||{})[sid];
+const subFeito=x=>trilhaFeito(x.t.id)||Boolean(subReg(x.sid));
+function marcarSub(x,reg){
+  const sub=Object.assign({},S.topicos.sub||{});
+  if(reg)sub[x.sid]=reg;else delete sub[x.sid];
+  S.topicos.sub=sub;
+  const t=x.t, n=(t.s||[t.a]).length, todos=[...Array(n).keys()].every(k=>sub[t.id+"."+k]);
+  if(todos&&!trilhaFeito(t.id)){marcarTrilha(t.id,true);const prox=trilhaAtual(t.m);
+    toast(prox?`Assunto concluído! Próximo de ${nomeOf(t.m)}: ${prox.a}`:`Trilha de ${nomeOf(t.m)} concluída!`)}
+  else if(!todos&&trilhaFeito(t.id))marcarTrilha(t.id,false,true);
+  else save("topicos");
+}
 function marcarTrilha(id,sim){
   const tr=Object.assign({},S.topicos.trilha||{});
-  if(sim)tr[id]=iso(today());else delete tr[id];
+  if(sim)tr[id]=iso(today());else{delete tr[id];
+    /* desmarcar o assunto inteiro na Trilha também desmarca os subtópicos dele */
+    if(!arguments[2]){const sub=Object.assign({},S.topicos.sub||{});Object.keys(sub).forEach(k=>{if(k.startsWith(id+"."))delete sub[k]});S.topicos.sub=sub}}
   S.topicos.trilha=tr;save("topicos");
 }
 function concluirTrilha(id,depois){
@@ -348,9 +378,16 @@ function rTrilha(){
       return `<div class="tri${ok?" ok":""}${cur?" cur":""}" style="--c:${colorOf(t.m)}"><input type="checkbox" data-tr="${t.id}" ${ok?"checked":""} aria-label="${esc(t.a)}">
         <div style="min-width:0"><div class="tri-t">${esc(t.a)}${cur?` <span class="aqui">você está aqui</span>`:""}</div>
         <div class="small muted"><span class="chip"><span class="dot" style="--c:${colorOf(t.m)}"></span>${esc(nomeOf(t.m))}</span> ${t.q} quest${t.q===1?"ão":"ões"} esperada${t.q===1?"":"s"}${t.b?` · ${t.b} bloco${t.b>1?"s":""} de ${PLANO.blocoMin||50} min · ${fmt(t.de)} a ${fmt(t.ate)}`:` · ~${t.h} h`}${ok?` · concluído em ${fmt(S.topicos.trilha[t.id])}`:""} ${ok?"":prazoTag(t)}</div>
+        ${(t.s||[]).length>1?`<div class="subs">${t.s.map((nome,k)=>{const x={t,k,nome,sid:t.id+"."+k},f=subFeito(x);
+          return `<label class="sub${f?" ok":""}"><input type="checkbox" data-sub="${x.sid}" ${f?"checked":""}> <span>${esc(nome)}</span></label>`}).join("")}</div>`:""}
         <details><summary>Por que e como estudar</summary><p class="small" style="margin:6px 0 0"><b>Por que:</b> ${esc(t.por)}</p><p class="small" style="margin:4px 0 0"><b>Como estudar:</b> ${esc(t.como)}</p></details></div></div>`}).join("")}</div>`};
   $("#tr-lista").innerHTML=grupo("U","URGENTE","Estude primeiro. Cobrem cerca de 46 das 60 questões.")+grupo("M","MÉDIO","Depois dos urgentes de cada matéria. Mais cerca de 11 questões.");
   $("#tr-lista").querySelectorAll("input[data-tr]").forEach(cb=>cb.onchange=()=>{if(cb.checked)concluirTrilha(cb.dataset.tr,rTrilha);else{marcarTrilha(cb.dataset.tr,false);rTrilha()}});
+  $("#tr-lista").querySelectorAll("input[data-sub]").forEach(cb=>cb.onchange=()=>{
+    const [id,k]=cb.dataset.sub.split("."), t=TRILHA.find(x=>x.id===id);
+    if(!cb.checked&&trilhaFeito(id)){ /* assunto estava concluído inteiro: mantém os outros subtópicos marcados */
+      const sub=Object.assign({},S.topicos.sub||{});t.s.forEach((_,j)=>{if(!sub[id+"."+j])sub[id+"."+j]={d:S.topicos.trilha[id],b:-1}});S.topicos.sub=sub}
+    marcarSub({t,k:+k,nome:t.s[k],sid:cb.dataset.sub},cb.checked?{d:iso(today()),b:-1}:null);rTrilha()});
 }
 
 function rEdital(){

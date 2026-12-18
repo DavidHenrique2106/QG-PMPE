@@ -34,6 +34,7 @@ api/                     funções da Vercel (Node)
   pdf.js                 GET/POST/DELETE /api/pdf   PDFs em partes de 3,5 MB
 analise/                 planilhas de análise das provas e prioridades
 scripts/gera_trilha.py   gera public/data/trilha.js a partir da planilha de análise
+scripts/subtopicos.json  subtópicos de cada assunto (um por bloco de teoria)
 ```
 
 ## Serviços usados
@@ -61,4 +62,4 @@ Na Vercel: Settings → Environment Variables → `QG_SENHA`, depois faça um no
 
 A aba **Trilha** e os blocos do dia seguem os assuntos URGENTE e depois MÉDIO da aba "O que focar" da planilha de análise. Se mudar a planilha, rode `python3 scripts/gera_trilha.py` e publique de novo.
 
-O script também monta o **plano enxuto** (1 a 2 h por dia): conta os blocos de 30 min de cada matéria entre o início e a meta (uma semana antes da prova), reparte entre os assuntos e grava o período e a data-meta de cada um. As datas, a meta e a grade ficam no topo de `scripts/gera_trilha.py` e precisam bater com `GRADE_PADRAO` em `public/js/app.js`.
+Cada assunto é dividido em subtópicos (`scripts/subtopicos.json`). Cada bloco de teoria do dia mostra um subtópico e o bloco de questões cobre os subtópicos do dia; ao marcar o bloco, o subtópico fica estudado, e quando todos terminam o assunto é concluído. O script encaixa os subtópicos nos blocos de teoria (2 por dia, uma matéria por dia) entre o início e a meta (uma semana antes da prova) e grava o período e a data-meta de cada assunto. As datas, a meta e a grade ficam no topo de `scripts/gera_trilha.py` e precisam bater com `GRADE_PADRAO` em `public/js/app.js`.

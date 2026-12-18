@@ -335,3 +335,8 @@ button.link{background:none;border:0;padding:0;color:var(--good);font:inherit;fo
 .tri summary{font-size:12px;color:var(--ink-3);cursor:pointer}
 .aqui{font-size:11px;font-weight:700;color:var(--good);white-space:nowrap}
 .ptag.late{background:var(--warn-soft);color:var(--red)}
+.subs{display:grid;gap:2px;margin:6px 0 2px}
+.sub{display:flex;gap:6px;align-items:flex-start;font-size:.86rem;cursor:pointer}
+.sub input{margin-top:3px}
+.sub.ok span{text-decoration:line-through;opacity:.6}
+.bassunto b{font-weight:600}
